@@ -1,0 +1,16 @@
+{
+  "name": "port-vibe-coding-workshop",
+  "version": "1.0.0",
+  "description": "AI token usage with & without Port — tech enablement demo",
+  "private": true,
+  "scripts": {
+    "part-a": "ts-node part-a-without-port/agent.ts",
+    "build": "tsc --noEmit",
+    "metrics": "ts-node shared/metrics-cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.0"
+  }
+}

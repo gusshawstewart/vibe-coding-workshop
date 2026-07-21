@@ -1,0 +1,11 @@
+{
+  "part": "B",
+  "attendee": "gus",
+  "service_tested": "payment-api",
+  "total_api_calls": 1,
+  "tokens_estimated": 142,
+  "latency_ms": 850,
+  "cost_per_query_usd": 0.0004,
+  "accuracy_pct": 100,
+  "notes": "Single Port MCP query returned pre-joined dependency health — notification-service degraded was immediately visible without looping APIs."
+}

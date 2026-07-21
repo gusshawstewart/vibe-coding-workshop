@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Token Usage With &amp; Without Port</title>
+  <style>
+    :root {
+      --port-blue: #0066FF;
+      --port-dark: #0A1628;
+      --port-accent: #00D4AA;
+      --port-muted: #8B9CB3;
+      --port-danger: #FF4466;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--port-dark);
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      padding: 4rem 5.5rem 6rem;
+      flex-direction: column;
+      justify-content: center;
+      animation: fadeIn 0.35s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1 { font-size: 2.85rem; font-weight: 700; line-height: 1.15; margin-bottom: 1rem; }
+    h2 { font-size: 2rem; font-weight: 600; color: var(--port-accent); margin-bottom: 1.25rem; }
+    h3 { font-size: 1.1rem; color: var(--port-muted); margin-bottom: 0.5rem; }
+    p, li { font-size: 1.2rem; line-height: 1.55; color: #C8D6E5; margin-bottom: 0.65rem; }
+    ul { margin-left: 1.35rem; }
+    .subtitle { font-size: 1.3rem; color: var(--port-muted); margin-bottom: 1.5rem; }
+    .accent { color: var(--port-accent); }
+    .danger { color: var(--port-danger); }
+    .logo-bar {
+      width: 72px; height: 4px;
+      background: var(--port-blue);
+      margin-bottom: 1.75rem;
+    }
+    .title-slide {
+      background: linear-gradient(135deg, #0A1628 0%, #0D2240 55%, #0A2848 100%);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+    .card.bad { border-color: rgba(255,68,102,0.5); }
+    .card.good { border-color: rgba(0,212,170,0.5); }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 1.1rem;
+    }
+    .stat { font-size: 2.75rem; font-weight: 700; margin: 0.4rem 0; }
+    .stat.good-stat { color: var(--port-accent); }
+    .stat.bad-stat { color: var(--port-danger); }
+    .big { font-size: 3.25rem; font-weight: 700; color: var(--port-accent); margin: 0.75rem 0; }
+    .nav {
+      position: fixed;
+      bottom: 1.75rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      background: rgba(10,22,40,0.92);
+      padding: 0.65rem 1.35rem;
+      border-radius: 40px;
+      border: 1px solid rgba(255,255,255,0.1);
+      z-index: 100;
+    }
+    .nav button {
+      background: var(--port-blue);
+      color: white;
+      border: none;
+      padding: 0.45rem 1.1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .nav button:disabled { opacity: 0.3; }
+    .counter { color: var(--port-muted); font-size: 0.85rem; min-width: 56px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="deck">
+
+    <div class="slide title-slide active">
+      <div class="logo-bar"></div>
+      <h1>AI Token Usage<br>With &amp; Without Port</h1>
+      <p class="subtitle">Same agent question. Very different token bill.</p>
+    </div>
+
+    <div class="slide">
+      <h2>The problem</h2>
+      <p>When an AI agent needs SDLC context, it often calls many tools:</p>
+      <ul>
+        <li>Source control, dependency scanners, monitoring, infra, CI/CD…</li>
+        <li>Each response is a fragment — the model stitches and guesses</li>
+        <li>That burns <span class="accent">tokens</span>, adds latency, and misses relationships</li>
+      </ul>
+    </div>
+
+    <div class="slide">
+      <h2>One question, two approaches</h2>
+      <p class="subtitle">“Is payment-api ready to deploy?”</p>
+      <div class="grid-2">
+        <div class="card bad">
+          <h3>Without Port</h3>
+          <p>Chain 4+ systems. ~8 API calls. Context assembled by the model.</p>
+        </div>
+        <div class="card good">
+          <h3>With Port</h3>
+          <p>One Context Lake query. Relationships pre-joined. Decision-ready graph.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide">
+      <h2>Measured results</h2>
+      <div class="grid-2">
+        <div class="card bad">
+          <h3>Without Port</h3>
+          <div class="metric-row"><span>API calls</span><span class="danger" style="font-weight:700">8</span></div>
+          <div class="metric-row"><span>Tokens</span><span class="danger" style="font-weight:700">1,847</span></div>
+          <div class="metric-row"><span>Accuracy</span><span>~72%</span></div>
+        </div>
+        <div class="card good">
+          <h3>With Port</h3>
+          <div class="metric-row"><span>API calls</span><span class="accent" style="font-weight:700">1</span></div>
+          <div class="metric-row"><span>Tokens</span><span class="accent" style="font-weight:700">362</span></div>
+          <div class="metric-row"><span>Accuracy</span><span>~98%</span></div>
+        </div>
+      </div>
+      <p style="margin-top:1.25rem;text-align:center;font-size:1.4rem"><span class="accent">~80% fewer tokens</span> · better answers</p>
+    </div>
+
+    <div class="slide">
+      <h2>What that means at scale</h2>
+      <p>Illustrative, using this workload’s ~80% reduction:</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>10K decisions / day</h3>
+          <div class="stat good-stat">~$16K</div>
+          <p>est. annual token savings*</p>
+        </div>
+        <div class="card">
+          <h3>100K decisions / day</h3>
+          <div class="stat good-stat">~$160K</div>
+          <p>est. annual token savings*</p>
+        </div>
+      </div>
+      <p style="margin-top:1rem;font-size:0.95rem;color:var(--port-muted)">*Based on demo rates; your pricing and volume will differ. Accuracy gains from catching bad dependencies are extra.</p>
+    </div>
+
+    <div class="slide">
+      <h2>Why Port changes the math</h2>
+      <ul>
+        <li><strong class="accent">Pre-joined graph</strong> — dependencies and health arrive together</li>
+        <li><strong class="accent">Less orchestration</strong> — tokens go to reasoning, not stitching APIs</li>
+        <li><strong class="accent">Safer decisions</strong> — degraded services are visible, not inferred</li>
+      </ul>
+    </div>
+
+    <div class="slide title-slide">
+      <div class="logo-bar"></div>
+      <h1>Next step</h1>
+      <p class="subtitle">See the live comparison in Port — or run the same demo in your environment.</p>
+      <p class="big">80% fewer tokens.</p>
+      <p>Same decision. Clearer context.</p>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button id="prev" disabled>← Prev</button>
+    <span class="counter" id="counter">1 / 7</span>
+    <button id="next">Next →</button>
+  </nav>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const counter = document.getElementById('counter');
+    let current = 0;
+    function showSlide(n) {
+      slides[current].classList.remove('active');
+      current = Math.max(0, Math.min(n, slides.length - 1));
+      slides[current].classList.add('active');
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+    }
+    prevBtn.addEventListener('click', () => showSlide(current - 1));
+    nextBtn.addEventListener('click', () => showSlide(current + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); showSlide(current + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); showSlide(current - 1); }
+    });
+  </script>
+</body>
+</html>

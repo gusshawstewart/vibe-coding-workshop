@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Token Usage With &amp; Without Port — Internal Enablement</title>
+  <style>
+    :root {
+      --port-blue: #0066FF;
+      --port-dark: #0A1628;
+      --port-accent: #00D4AA;
+      --port-muted: #8B9CB3;
+      --port-white: #FFFFFF;
+      --port-danger: #FF4466;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--port-dark);
+      color: var(--port-white);
+      overflow: hidden;
+      height: 100vh;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      padding: 3.5rem 5rem 6rem;
+      flex-direction: column;
+      justify-content: center;
+      animation: fadeIn 0.35s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1 { font-size: 3rem; font-weight: 700; line-height: 1.15; margin-bottom: 1rem; }
+    h2 { font-size: 2rem; font-weight: 600; color: var(--port-accent); margin-bottom: 1.25rem; }
+    h3 { font-size: 1.15rem; color: var(--port-muted); margin-bottom: 0.6rem; }
+    p, li { font-size: 1.15rem; line-height: 1.55; color: #C8D6E5; margin-bottom: 0.6rem; }
+    ul { margin-left: 1.35rem; }
+    .subtitle { font-size: 1.35rem; color: var(--port-muted); margin-bottom: 1.5rem; }
+    .accent { color: var(--port-accent); }
+    .danger { color: var(--port-danger); }
+    .title-slide {
+      background: linear-gradient(135deg, #0A1628 0%, #0D2240 55%, #0A2848 100%);
+    }
+    .logo-bar {
+      width: 72px; height: 4px;
+      background: var(--port-blue);
+      margin-bottom: 1.75rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--port-blue);
+      border: 1px solid rgba(0,102,255,0.5);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+    .card.bad { border-color: rgba(255,68,102,0.55); }
+    .card.good { border-color: rgba(0,212,170,0.55); }
+    .stat { font-size: 2.6rem; font-weight: 700; margin: 0.35rem 0; }
+    .stat.bad-stat { color: var(--port-danger); }
+    .stat.good-stat { color: var(--port-accent); }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 1.05rem;
+    }
+    .agenda-list { list-style: none; margin-left: 0; }
+    .agenda-list li {
+      display: grid;
+      grid-template-columns: 5.5rem 1fr;
+      gap: 1rem;
+      align-items: baseline;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 0;
+    }
+    .agenda-list .t { color: var(--port-accent); font-weight: 600; }
+    .big-number {
+      font-size: 4rem;
+      font-weight: 700;
+      color: var(--port-accent);
+      line-height: 1;
+      margin: 0.5rem 0 1rem;
+    }
+    .api-flow {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin: 1.5rem 0;
+      flex-wrap: wrap;
+    }
+    .api-node {
+      background: rgba(0,102,255,0.12);
+      border: 2px solid var(--port-blue);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    .api-arrow { color: var(--port-muted); font-size: 1.25rem; }
+    .callout {
+      margin-top: 1.25rem;
+      padding: 1.1rem 1.25rem;
+      border-radius: 12px;
+      border: 1px dashed rgba(0,212,170,0.45);
+      background: rgba(0,212,170,0.08);
+      color: #C8D6E5;
+      font-size: 1.05rem;
+    }
+    code { color: var(--port-accent); font-size: 0.95em; }
+    .nav {
+      position: fixed;
+      bottom: 1.75rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      background: rgba(10,22,40,0.92);
+      padding: 0.65rem 1.35rem;
+      border-radius: 40px;
+      border: 1px solid rgba(255,255,255,0.1);
+      z-index: 100;
+    }
+    .nav button {
+      background: var(--port-blue);
+      color: white;
+      border: none;
+      padding: 0.45rem 1.1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .nav button:hover { background: #0052CC; }
+    .nav button:disabled { opacity: 0.3; cursor: default; }
+    .counter { color: var(--port-muted); font-size: 0.85rem; min-width: 64px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="deck">
+
+    <!-- 1 Title -->
+    <div class="slide title-slide active">
+      <span class="badge">Internal tech enablement</span>
+      <div class="logo-bar"></div>
+      <h1>AI Token Usage<br>With &amp; Without Port</h1>
+      <p class="subtitle">Leave with a demo that shows Context Lake cutting tokens</p>
+      <p>~<span class="accent">80% fewer tokens</span> on the guided example — or invent your own comparison.</p>
+    </div>
+
+    <!-- 2 Outcomes -->
+    <div class="slide">
+      <h2>Outcomes for this session</h2>
+      <p class="subtitle">By the end you will:</p>
+      <ul>
+        <li><strong class="accent">Explain</strong> why fragmented tool context burns tokens and misses relationships</li>
+        <li><strong class="accent">Build</strong> a live comparison — guided example <em>or</em> a scenario you invent</li>
+        <li><strong class="accent">Show</strong> token / call reduction (numbers on screen are enough)</li>
+        <li><strong class="accent">Leave with an actual demo</strong> you can re-run with customers</li>
+      </ul>
+      <div class="callout">Same bar for both tracks: a runnable without-Port vs with-Port example. Share ideas at the end.</div>
+    </div>
+
+    <!-- 3 Agenda -->
+    <div class="slide">
+      <h2>Agenda (~90 min envelope)</h2>
+      <ul class="agenda-list">
+        <li><span class="t">10–15</span><span>Why tokens matter + outcome + two tracks</span></li>
+        <li><span class="t">~45</span><span>Choose a track and build your demo</span></li>
+        <li><span class="t">15–25</span><span>Sharebacks + discussion</span></li>
+        <li><span class="t">buffer</span><span>Roam, fix MCP — early finish is fine</span></li>
+      </ul>
+      <div class="callout"><strong class="accent">Track 1:</strong> guided <code>payment-api</code> lab · <strong class="accent">Track 2:</strong> invent your own</div>
+    </div>
+
+    <!-- 4 Why customers care -->
+    <div class="slide">
+      <h2>Why this matters to customers</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Cost</h3>
+          <p>Agent workloads are token-metered. Extra API round-trips inflate every decision.</p>
+        </div>
+        <div class="card">
+          <h3>Accuracy</h3>
+          <p>If relationships aren’t in the prompt, models guess — and ship bad deploy calls.</p>
+        </div>
+        <div class="card">
+          <h3>Scale</h3>
+          <p>Cheaper context → smaller models become viable for production agent loops.</p>
+        </div>
+      </div>
+      <div class="callout">Customer question to plant: <span class="accent">“How many systems does your agent call before it answers?”</span></div>
+    </div>
+
+    <!-- 5 The problem -->
+    <div class="slide">
+      <h2>Fragmented context burns tokens</h2>
+      <p>Without a Context Lake, the agent chains tools and stitches JSON itself:</p>
+      <div class="api-flow">
+        <div class="api-node">Agent</div>
+        <span class="api-arrow">→</span>
+        <div class="api-node">GitHub</div>
+        <span class="api-arrow">→</span>
+        <div class="api-node">Scanner</div>
+        <span class="api-arrow">→</span>
+        <div class="api-node">Monitoring</div>
+        <span class="api-arrow">→</span>
+        <div class="api-node">K8s</div>
+        <span class="api-arrow">→</span>
+        <div class="api-node">CI/CD</div>
+      </div>
+      <p>Each hop adds payload, retries, and reasoning about joins — not the decision.</p>
+    </div>
+
+    <!-- 6 Scenario -->
+    <div class="slide">
+      <h2>Guided example (Track 1)</h2>
+      <p class="subtitle">Same question, twice — or invent your own on Track 2:</p>
+      <p style="font-size:1.5rem;color:#fff;margin-bottom:1.25rem;">Is <span class="accent">payment-api</span> ready to deploy?</p>
+      <ul>
+        <li>Metadata, dependency health, resources, deployment history</li>
+        <li>Trap: <code>notification-service</code> is <span class="danger">degraded</span></li>
+        <li>Correct answer: <strong class="danger">Not Ready</strong></li>
+      </ul>
+      <div class="callout">Track 2 ideas: incident blast radius, ownership, compliance, change risk — any decision where Context Lake replaces tool-chaining.</div>
+    </div>
+
+    <!-- 7 Benchmark numbers -->
+    <div class="slide">
+      <h2>Benchmark: one decision</h2>
+      <div class="grid-2">
+        <div class="card bad">
+          <h3>Without Port</h3>
+          <div class="metric-row"><span>API calls</span><span class="danger" style="font-weight:700">8</span></div>
+          <div class="metric-row"><span>Tokens</span><span class="danger" style="font-weight:700">1,847</span></div>
+          <div class="metric-row"><span>Latency</span><span>1,240 ms</span></div>
+          <div class="metric-row"><span>Cost / query*</span><span>$0.0055</span></div>
+          <div class="metric-row"><span>Accuracy</span><span>~72%</span></div>
+        </div>
+        <div class="card good">
+          <h3>With Port</h3>
+          <div class="metric-row"><span>API calls</span><span class="accent" style="font-weight:700">1</span></div>
+          <div class="metric-row"><span>Tokens</span><span class="accent" style="font-weight:700">362</span></div>
+          <div class="metric-row"><span>Latency</span><span>180 ms</span></div>
+          <div class="metric-row"><span>Cost / query*</span><span>$0.0011</span></div>
+          <div class="metric-row"><span>Accuracy</span><span>~98%</span></div>
+        </div>
+      </div>
+      <p style="margin-top:1rem;font-size:0.95rem;color:var(--port-muted)">*Illustrative blended rate used in this demo ($0.003 / 1K tokens). Your customer’s rates will differ — the % reduction is the point.</p>
+    </div>
+
+    <!-- 8 Value at scale -->
+    <div class="slide">
+      <h2>Value at scale (illustrative)</h2>
+      <p>Same 80% token cut, applied to volume:</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>10,000 agent decisions / day</h3>
+          <div class="metric-row"><span>Tokens saved / day</span><span class="accent">~14.9M</span></div>
+          <div class="metric-row"><span>Est. cost saved / day*</span><span class="accent">~$45</span></div>
+          <div class="metric-row"><span>Est. cost saved / year*</span><span class="accent">~$16K</span></div>
+        </div>
+        <div class="card">
+          <h3>100,000 decisions / day</h3>
+          <div class="metric-row"><span>Tokens saved / day</span><span class="accent">~149M</span></div>
+          <div class="metric-row"><span>Est. cost saved / day*</span><span class="accent">~$445</span></div>
+          <div class="metric-row"><span>Est. cost saved / year*</span><span class="accent">~$160K</span></div>
+        </div>
+      </div>
+      <div class="callout">Plus accuracy: fewer bad deploys from missed dependency health — often worth more than the raw token bill.</div>
+    </div>
+
+    <!-- 9 With Port picture -->
+    <div class="slide">
+      <h2>With Port: one Context Lake query</h2>
+      <div class="api-flow">
+        <div class="api-node" style="border-color:var(--port-accent)">Agent</div>
+        <span class="api-arrow">→</span>
+        <div class="api-node" style="border-color:var(--port-accent);min-width:220px">Port Context Lake</div>
+      </div>
+      <p>Service + dependencies + health + resources + deployment history — <span class="accent">pre-joined</span>.</p>
+      <div class="grid-3" style="margin-top:1.5rem">
+        <div class="card good"><div class="stat good-stat">−87%</div><p>API calls (8→1)</p></div>
+        <div class="card good"><div class="stat good-stat">−80%</div><p>Tokens (1,847→362)</p></div>
+        <div class="card good"><div class="stat good-stat">+26pp</div><p>Accuracy (72%→98%)</p></div>
+      </div>
+    </div>
+
+    <!-- 10 Skills aren't free -->
+    <div class="slide">
+      <h2>Skills aren’t free</h2>
+      <p class="subtitle">Port research: same queries, four setups — skills alone don’t fix fragmented tools</p>
+      <div class="grid-2">
+        <div class="card bad">
+          <h3>Tools only (MCPs)</h3>
+          <div class="stat bad-stat" style="font-size:2rem">Baseline</div>
+          <p>Agent hops tools and stitches joins mid-flight.</p>
+        </div>
+        <div class="card bad">
+          <h3>Tools + long skill</h3>
+          <div class="stat bad-stat" style="font-size:2rem">~+18% cost</div>
+          <p>Skill becomes a <span class="danger">checklist</span> — more steps, more hops, more tokens.</p>
+        </div>
+        <div class="card good">
+          <h3>Context Lake</h3>
+          <div class="stat good-stat" style="font-size:2rem">~58% cheaper</div>
+          <p>Pre-joined graph. Agent reads one picture instead of stitching.</p>
+        </div>
+        <div class="card good">
+          <h3>Lake + short skill</h3>
+          <div class="stat good-stat" style="font-size:2rem">~80% cheaper</div>
+          <p>Skill is a <span class="accent">routing tip</span> — point at the right field, don’t invent hops.</p>
+        </div>
+      </div>
+      <div class="callout">Talk line: <span class="accent">“A skill on messy tools can raise cost. A skill on Port mostly routes.”</span> — research: port.io/blog/research-how-we-cut-ai-costs-by-80-percent</div>
+    </div>
+
+    <!-- 11 How we run today -->
+    <div class="slide">
+      <h2>How we run today</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Track 1 — Guided</h3>
+          <ol style="margin-left:1.2rem;color:#C8D6E5;font-size:1.05rem;line-height:1.65">
+            <li>Setup once — seed + dashboard</li>
+            <li>Part A — <code>npm run part-a</code></li>
+            <li>Part B — Port MCP (natural language)</li>
+            <li>Push metrics → workshop widget</li>
+          </ol>
+          <p style="margin-top:0.85rem;font-size:0.95rem;color:var(--port-muted)">Pace: do those steps yourself, <em>or</em> ask Cursor to follow <code>SKILL.md</code> end-to-end. Stuck → skill / raise a hand.</p>
+        </div>
+        <div class="card">
+          <h3>Track 2 — Invent yours</h3>
+          <ol style="margin-left:1.2rem;color:#C8D6E5;font-size:1.05rem;line-height:1.65">
+            <li>Pick one decision question</li>
+            <li>Answer without Port (count calls / tokens)</li>
+            <li>Answer with Context Lake</li>
+            <li>Be ready to show the delta</li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout">Same finish line either pace. Details in root <code>README.md</code>.</div>
+    </div>
+
+    <!-- 12 Share + discuss -->
+    <div class="slide">
+      <h2>Share + discuss</h2>
+      <p class="subtitle">Short sharebacks, then open conversation</p>
+      <ul>
+        <li>What question? Without vs with — rough calls / tokens?</li>
+        <li>What surprised you? Where was the comparison unfair?</li>
+        <li>When does Context Lake <em>not</em> help?</li>
+        <li>How would you reuse this with a customer tomorrow?</li>
+      </ul>
+      <div class="callout">Rough numbers count. The bar is an <span class="accent">actual example</span>, not a polished benchmark.</div>
+    </div>
+
+    <!-- 13 Close -->
+    <div class="slide title-slide">
+      <div class="logo-bar"></div>
+      <h1>Leave with your demo</h1>
+      <p class="subtitle">Context Lake vs fragmented tools — fewer tokens, clearer decisions</p>
+      <p>Tracks: <code>README.md</code> · Guided walkthrough: <code>SKILL.md</code> · Optional pitch: <code>presenter/customer-slides.html</code></p>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button id="prev" disabled>← Prev</button>
+    <span class="counter" id="counter">1 / 12</span>
+    <button id="next">Next →</button>
+  </nav>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const counter = document.getElementById('counter');
+    let current = 0;
+    function showSlide(n) {
+      slides[current].classList.remove('active');
+      current = Math.max(0, Math.min(n, slides.length - 1));
+      slides[current].classList.add('active');
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+    }
+    prevBtn.addEventListener('click', () => showSlide(current - 1));
+    nextBtn.addEventListener('click', () => showSlide(current + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); showSlide(current + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); showSlide(current - 1); }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+# Workshop blueprints — apply via Step 0 (MCP upsert_blueprint)
+# Identifiers are lowercase to match Port MCP conventions.
+
+blueprints:
+  service:
+    title: Service
+    icon: Microservice
+    properties:
+      name: string
+      owner: string
+      repository: string
+      currentVersion: string
+      namespace: string
+    relations:
+      depends_on:
+        target: service
+        many: true
+      has_health:
+        target: serviceHealth
+        many: false
+      uses_resources:
+        target: resourceUsage
+        many: false
+      has_deployment_record:
+        target: deploymentHistory
+        many: false
+
+  serviceHealth:
+    title: Service Health
+    icon: Health
+    properties:
+      serviceName: string
+      incidents_7d: number
+      errorRate: number
+      latencyMs: number
+      status: enum[healthy, degraded, critical]
+
+  resourceUsage:
+    title: Resource Usage
+    icon: CPU
+    properties:
+      serviceName: string
+      cpuAllocated: string
+      cpuLimit: string
+      memoryAllocated: string
+      memoryLimit: string
+      estimatedMonthlyCost: number
+
+  deploymentHistory:
+    title: Deployment History
+    icon: Deployment
+    properties:
+      serviceName: string
+      successRate: number
+      avgRollbackTimeMin: number
+      lastDeployment: string
+
+  workshopMetric:
+    title: Workshop Metric
+    icon: Metrics
+    properties:
+      part: enum[A, B]
+      attendee: string
+      service_tested: string
+      total_api_calls: number
+      tokens_estimated: number
+      latency_ms: number
+      cost_per_query_usd: number
+      accuracy_pct: number
+      notes: string

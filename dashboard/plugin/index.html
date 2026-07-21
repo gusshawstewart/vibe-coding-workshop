@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workshop Results</title>
+  <style>
+    :root {
+      --port-blue: #0066FF;
+      --port-dark: #0A1628;
+      --port-accent: #00D4AA;
+      --port-light: #F4F7FB;
+      --port-muted: #8B9CB3;
+      --port-danger: #FF4466;
+      --card-shadow: 0 4px 24px rgba(10, 22, 40, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Inter", "Segoe UI", sans-serif;
+      background: var(--port-light);
+      color: var(--port-dark);
+      padding: 1.25rem;
+    }
+    .dashboard-header { text-align: center; margin-bottom: 1.5rem; }
+    .dashboard-header h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .dashboard-header p { color: var(--port-muted); font-size: 0.9rem; }
+    .loading, .error { text-align: center; padding: 2rem; color: var(--port-muted); }
+    .error { color: var(--port-danger); }
+    .savings-banner {
+      background: linear-gradient(135deg, var(--port-dark), #0D2848);
+      color: white;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+    .savings-banner .big { font-size: 2rem; font-weight: 700; color: var(--port-accent); }
+    .savings-banner p { opacity: 0.85; margin-top: 0.25rem; font-size: 0.9rem; }
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1rem;
+      align-items: start;
+      margin-bottom: 1.25rem;
+    }
+    .metric-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: var(--card-shadow);
+      border-top: 4px solid var(--port-muted);
+    }
+    .metric-card.part-a { border-top-color: var(--port-danger); }
+    .metric-card.part-b { border-top-color: var(--port-accent); }
+    .metric-card h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .metric-card.part-a h2 { color: var(--port-danger); }
+    .metric-card.part-b h2 { color: var(--port-accent); }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #E8EDF3;
+      font-size: 0.88rem;
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .vs-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      background: var(--port-dark);
+      color: white;
+      border-radius: 50%;
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin-top: 2.5rem;
+    }
+    .chart-section {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 1.25rem;
+    }
+    .chart-section h3 { font-size: 0.95rem; margin-bottom: 1rem; color: var(--port-muted); }
+    .bar-chart { display: flex; flex-direction: column; gap: 0.75rem; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 50px;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .bar-label { font-size: 0.8rem; font-weight: 500; }
+    .bar-track { height: 28px; background: #E8EDF3; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+    .bar-fill.part-a { background: var(--port-danger); }
+    .bar-fill.part-b { background: var(--port-accent); }
+    .bar-value { font-weight: 600; font-size: 0.85rem; text-align: right; }
+    .notes-box {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      background: #F8FAFC;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--port-muted);
+    }
+    .attendee-tag {
+      display: inline-block;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--port-muted);
+    }
+    @media (max-width: 700px) {
+      .comparison-grid { grid-template-columns: 1fr; }
+      .vs-badge { margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="loading">Loading workshop metrics from Port…</div>
+  </div>
+
+  <script>
+    (function () {
+      var token = null;
+      // Overridden by PLUGIN_DATA.baseUrl from the Port host (EU/US).
+      var apiBaseUrl = "https://api.getport.io";
+      var metricsBlueprint = "workshopMetric";
+      var attendeeFilter = null;
+
+      function requestToken() {
+        window.parent.postMessage({ type: "REQUEST_PORT_TOKEN" }, "*");
+      }
+
+      function onMessage(event) {
+        var msg = event.data;
+        if (!msg || !msg.type) return;
+
+        // Port host sends fields at the top level:
+        //   { type: "PORT_TOKEN", token: "..." }
+        //   { type: "PLUGIN_DATA", params, baseUrl, ... }
+        // Older wrappers used msg.data — accept both shapes.
+        if (msg.type === "PORT_TOKEN") {
+          var tokenPayload = msg.data || msg;
+          token = tokenPayload.token || tokenPayload.accessToken;
+          if (tokenPayload.apiUrl) apiBaseUrl = tokenPayload.apiUrl;
+          if (tokenPayload.baseUrl) apiBaseUrl = tokenPayload.baseUrl;
+          if (token) loadMetrics();
+        }
+
+        if (msg.type === "PLUGIN_DATA") {
+          var pluginPayload = msg.data || msg;
+          var params = pluginPayload.params || {};
+          if (params.metricsBlueprint) {
+            metricsBlueprint =
+              typeof params.metricsBlueprint === "object"
+                ? params.metricsBlueprint.value || params.metricsBlueprint
+                : params.metricsBlueprint;
+          }
+          if (params.attendee) {
+            attendeeFilter =
+              typeof params.attendee === "object"
+                ? params.attendee.value || params.attendee
+                : params.attendee;
+          }
+          if (pluginPayload.baseUrl) apiBaseUrl = pluginPayload.baseUrl;
+          if (token) loadMetrics();
+        }
+      }
+
+      window.addEventListener("message", onMessage);
+      requestToken();
+
+      function apiFetch(path) {
+        return fetch(apiBaseUrl + path, {
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+        }).then(function (res) {
+          if (!res.ok) throw new Error("Port API " + res.status);
+          return res.json();
+        });
+      }
+
+      function loadMetrics() {
+        apiFetch("/v1/blueprints/" + metricsBlueprint + "/entities")
+          .then(function (data) {
+            var entities = data.entities || [];
+            render(entities);
+          })
+          .catch(function (err) {
+            document.getElementById("app").innerHTML =
+              '<div class="error">Failed to load metrics: ' + err.message + "</div>";
+          });
+      }
+
+      function pickLatest(entities, part) {
+        var filtered = entities.filter(function (e) {
+          return e.properties && e.properties.part === part;
+        });
+        if (attendeeFilter) {
+          filtered = filtered.filter(function (e) {
+            return e.properties.attendee === attendeeFilter;
+          });
+        }
+        if (filtered.length === 0) return null;
+        return filtered[filtered.length - 1];
+      }
+
+      function entityToMetrics(entity) {
+        var p = entity.properties;
+        return {
+          part: p.part,
+          attendee: p.attendee || "",
+          service_tested: p.service_tested || "payment-api",
+          total_api_calls: p.total_api_calls || 0,
+          tokens_estimated: p.tokens_estimated || 0,
+          latency_ms: p.latency_ms || 0,
+          cost_per_query_usd: p.cost_per_query_usd || 0,
+          accuracy_pct: p.accuracy_pct || 0,
+          notes: p.notes || "",
+        };
+      }
+
+      function render(entities) {
+        var partA = pickLatest(entities, "A");
+        var partB = pickLatest(entities, "B");
+
+        if (!partA && !partB) {
+          document.getElementById("app").innerHTML =
+            '<div class="loading">No workshop metrics yet. Push your Part A and Part B results via MCP <code>upsert_entity</code> on the <strong>' +
+            metricsBlueprint +
+            "</strong> blueprint.</div>";
+          return;
+        }
+
+        var a = partA ? entityToMetrics(partA) : null;
+        var b = partB ? entityToMetrics(partB) : null;
+
+        var tokenSavings = 0;
+        var accuracyGain = 0;
+        if (a && b && a.tokens_estimated > 0) {
+          tokenSavings = Math.round(
+            ((a.tokens_estimated - b.tokens_estimated) / a.tokens_estimated) * 100
+          );
+          accuracyGain = b.accuracy_pct - a.accuracy_pct;
+        }
+
+        var html = '<div class="dashboard-header">' +
+          "<h1>Vibe Coding Workshop — Results</h1>" +
+          "<p>Part A (Without Port) vs Part B (With Port MCP)</p>" +
+          "</div>";
+
+        if (a && b) {
+          html += '<div class="savings-banner">' +
+            '<div class="big">' + tokenSavings + "%</div>" +
+            "<p>token reduction · +" + accuracyGain + "% accuracy · " +
+            a.total_api_calls + "→" + b.total_api_calls + " API calls</p>" +
+            "</div>";
+        }
+
+        html += '<div class="comparison-grid">';
+        html += renderCard("Part A — Without Port", "part-a", a);
+        html += '<div class="vs-badge">vs</div>';
+        html += renderCard("Part B — With Port", "part-b", b);
+        html += "</div>";
+
+        if (a && b) html += renderChart(a, b);
+
+        document.getElementById("app").innerHTML = html;
+      }
+
+      function renderCard(title, cls, m) {
+        if (!m) {
+          return '<div class="metric-card ' + cls + '"><h2>' + title +
+            '</h2><p style="color:var(--port-muted);font-size:0.85rem">No data yet</p></div>';
+        }
+        return '<div class="metric-card ' + cls + '">' +
+          "<h2>" + title + "</h2>" +
+          metricRow("API Calls", m.total_api_calls) +
+          metricRow("Tokens", m.tokens_estimated.toLocaleString()) +
+          metricRow("Latency", m.latency_ms + "ms") +
+          metricRow("Cost / Query", "$" + m.cost_per_query_usd) +
+          metricRow("Accuracy", m.accuracy_pct + "%") +
+          (m.notes ? '<div class="notes-box">' + escapeHtml(m.notes) + "</div>" : "") +
+          (m.attendee ? '<div class="attendee-tag">' + escapeHtml(m.attendee) + "</div>" : "") +
+          "</div>";
+      }
+
+      function metricRow(label, value) {
+        return '<div class="metric-row"><span>' + label +
+          '</span><span class="metric-value">' + value + "</span></div>";
+      }
+
+      function renderChart(a, b) {
+        var maxCalls = Math.max(a.total_api_calls, b.total_api_calls, 1);
+        var maxTokens = Math.max(a.tokens_estimated, b.tokens_estimated, 1);
+        return '<div class="chart-section"><h3>API Calls vs Tokens</h3><div class="bar-chart">' +
+          barRow("Part A calls", a.total_api_calls, maxCalls, "part-a") +
+          barRow("Part B calls", b.total_api_calls, maxCalls, "part-b") +
+          barRow("Part A tokens", a.tokens_estimated, maxTokens, "part-a") +
+          barRow("Part B tokens", b.tokens_estimated, maxTokens, "part-b") +
+          "</div></div>";
+      }
+
+      function barRow(label, value, max, cls) {
+        var pct = Math.round((value / max) * 100);
+        return '<div class="bar-row"><span class="bar-label">' + label +
+          '</span><div class="bar-track"><div class="bar-fill ' + cls +
+          '" style="width:' + pct + '%"></div></div>' +
+          '<span class="bar-value">' + value + "</span></div>";
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+    })();
+  </script>
+</body>
+</html>
