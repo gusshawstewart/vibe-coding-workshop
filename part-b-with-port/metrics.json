@@ -1,11 +1,10 @@
 {
   "part": "B",
-  "attendee": "gus",
+  "attendee": "demo",
   "service_tested": "payment-api",
   "total_api_calls": 1,
-  "tokens_estimated": 142,
-  "latency_ms": 850,
+  "tokens_estimated": 134,
   "cost_per_query_usd": 0.0004,
   "accuracy_pct": 100,
-  "notes": "Single Port MCP query returned pre-joined dependency health — notification-service degraded was immediately visible without looping APIs."
+  "notes": "Single Port MCP query on payment-api Context Lake mirrors - dependency health pre-joined; degraded notification-service immediately visible."
 }

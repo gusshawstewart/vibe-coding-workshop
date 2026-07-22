@@ -42,10 +42,12 @@ export type DeployDecision = "Ready to Deploy" | "Not Ready";
 
 export interface RunMetrics {
   part: "A" | "B";
+  attendee?: string;
   service_tested: string;
   total_api_calls: number;
   tokens_estimated: number;
-  latency_ms: number;
+  /** @deprecated Not used in comparison — stub vs live MCP latency is not comparable. */
+  latency_ms?: number;
   cost_per_query_usd: number;
   accuracy_pct: number;
   notes: string;

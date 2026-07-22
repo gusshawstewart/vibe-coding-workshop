@@ -39,16 +39,14 @@ Return Ready or Not Ready with reason.
 |--------|---------------|---------------|
 | MCP calls | | |
 | Tokens (skill + response) | | |
-| Latency (ms) | | |
 | Decision correct? | | |
 | Notes | | |
 
 ## Analyse
 
-1. Which run was faster?
-2. Which used fewer tokens?
-3. Did the detailed skill cause the agent to over-fetch or over-explain?
-4. Did the minimal skill miss anything the detailed one caught?
+1. Which used fewer tokens?
+2. Did the detailed skill cause the agent to over-fetch or over-explain?
+3. Did the minimal skill miss anything the detailed one caught?
 
 ## Conclusion
 

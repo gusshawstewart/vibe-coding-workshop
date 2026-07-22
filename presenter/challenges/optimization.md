@@ -4,7 +4,7 @@ You've seen the difference between Part A and Part B. Now push Part B further.
 
 ## The Brief
 
-Reduce tokens and latency even more while maintaining (or improving) accuracy.
+Reduce tokens even more while maintaining (or improving) accuracy.
 
 ## Hints
 
@@ -39,10 +39,10 @@ What if you need to check five services, not one? Design a single Port query tha
 
 ## Record Your Optimisation
 
-| Version | MCP Calls | Tokens | Latency | Accuracy | Notes |
-|---------|-----------|--------|---------|----------|-------|
-| Baseline (Part B) | 1 | 362 | 180ms | 98% | |
-| Optimised v1 | | | | | |
+| Version | MCP Calls | Tokens | Accuracy | Notes |
+|---------|-----------|--------|----------|-------|
+| Baseline (Part B) | 1 | 362 | 100% | |
+| Optimised v1 | | | | |
 | Optimised v2 | | | | | |
 
 ## Discussion Questions

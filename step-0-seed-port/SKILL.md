@@ -12,7 +12,7 @@ Before Part A or Part B, seed demo data in your Port org using MCP in Cursor. Th
 
 In Cursor Composer, run:
 
-> Create the workshop blueprints in Port using MCP `upsert_blueprint`. Use the definitions in `part-b-with-port/port-schema.yml`: `service`, `serviceHealth`, `resourceUsage`, `deploymentHistory`, and `workshopMetric`. Include all relations on the `service` blueprint.
+> Create the workshop blueprints in Port using MCP `upsert_blueprint`. Use the definitions in `part-b-with-port/port-schema.yml`: `service`, `serviceHealth`, `resourceUsage`, `deploymentHistory`, and `workshopMetric`. Include all relations **and mirror properties** on the `service` blueprint (mirrors enable one-call Part B).
 
 Confirm in the Port portal (**Builder → Data model**) that all five blueprints exist.
 
@@ -28,13 +28,13 @@ Use [`seed-reference.md`](seed-reference.md) as a checklist while seeding.
 
 Run:
 
-> Query Port for service `payment-api` including dependencies, health, resource usage, and deployment history. Return unified JSON.
+> Query Port for service `payment-api` including mirror properties (`health_status`, `dependency_health_statuses`, `cpu_*`, `deploy_success_rate`). Return the entity JSON.
 
 **Success criteria:**
 
-- One MCP response returns the full service graph
-- `notification-service` appears as **degraded**
-- `payment-api` has resource and deployment data linked
+- One MCP response returns mirrors with full deploy-readiness context
+- `dependency_health_statuses` includes **degraded**
+- `cpu_allocated` / `deploy_success_rate` are populated
 
 Open the Port portal and browse to `payment-api` to confirm entities and relations are visible.
 

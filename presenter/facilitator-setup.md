@@ -13,6 +13,7 @@ Playbook: [`SKILL.md`](../SKILL.md). Optional build lab: [`optional/build-part-a
 
 ## Pre-flight checklist
 
+- [ ] Fresh portals listed in the [workshop portals spreadsheet](https://docs.google.com/spreadsheets/d/1vsqc_TKyXVDJrMcUVbAy2f7Kod6iLCDS0egidj_r2Ec/edit?gid=0#gid=0)
 - [ ] Port MCP configured in Cursor
 - [ ] Part B dry-run — one MCP query returns the full service graph
 - [ ] Plugin + dashboard created ([`dashboard/DEPLOY.md`](../dashboard/DEPLOY.md))

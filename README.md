@@ -23,6 +23,7 @@ You can run the guided example in this repo, or invent your own. Either way, you
 
 - Node.js 18+
 - This repo open in [Cursor](https://cursor.com)
+- A Port portal to use — pick one from the [workshop portals spreadsheet](https://docs.google.com/spreadsheets/d/1vsqc_TKyXVDJrMcUVbAy2f7Kod6iLCDS0egidj_r2Ec/edit?gid=0#gid=0)
 - Port MCP connected and authenticated
 
 ### Port MCP (if not already set up)

@@ -2,11 +2,16 @@
 // Without Port, your agent is making phone calls to 4 different departments.
 
 import type { DeployDecision, ServiceContext } from "../shared/types";
-import { buildMetrics, formatMetrics } from "../shared/metrics-helper";
+import {
+  buildMetrics,
+  estimateTokensFromHops,
+  formatMetrics,
+} from "../shared/metrics-helper";
 import {
   ciCdApi,
   dependencyScanner,
   getApiCallCount,
+  getHopPayloads,
   githubApi,
   k8sApi,
   monitoringApi,
@@ -48,7 +53,6 @@ export function evaluateDeployReadiness(context: ServiceContext): DeployDecision
 }
 
 async function runAgent(serviceName: string): Promise<void> {
-  const startTime = Date.now();
   resetMetrics();
 
   console.log(`\n🤖 Deploy Readiness Agent (Part A — Without Port)`);
@@ -75,16 +79,13 @@ async function runAgent(serviceName: string): Promise<void> {
   };
 
   const decision = evaluateDeployReadiness(context);
-  const latencyMs = Date.now() - startTime;
-
-  const combinedPayload = { context, decision };
+  const tokensEstimated = estimateTokensFromHops(getHopPayloads());
   const accuracyPct = decision === "Not Ready" ? 100 : 0;
   const metrics = buildMetrics(
     "A",
     serviceName,
     getApiCallCount(),
-    combinedPayload,
-    latencyMs,
+    tokensEstimated,
     accuracyPct,
     decision === "Not Ready"
       ? "Caught degraded notification-service after health-checking all dependencies across 4 systems."

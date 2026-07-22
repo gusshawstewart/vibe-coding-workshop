@@ -5,31 +5,32 @@
  * There is no npm run part-b; the demo is the live MCP query.
  *
  * Prompt:
- *   Query Port for service payment-api including dependencies, health,
- *   resource usage, and deployment history. Return unified JSON and decide
- *   Ready to Deploy or Not Ready.
+ *   Query Port for service payment-api including mirror properties
+ *   (health_status, dependency_health_statuses, cpu_*, deploy_success_rate).
+ *   Prefer ONE list_entities call. Decide Ready to Deploy or Not Ready.
  *
  * Expected: Not Ready (notification-service is degraded).
  *
- * Example unified response shape:
+ * Preferred response shape (Context Lake mirrors on the service entity):
  *
  * {
- *   "service": {
+ *   "identifier": "payment-api",
+ *   "properties": {
  *     "name": "payment-api",
- *     "owner": "payments-team",
- *     "repository": "org/payment-api",
- *     "currentVersion": "2.4.1",
- *     "namespace": "payments-prod"
- *   },
- *   "dependencies": [
- *     { "serviceName": "auth-service", "health": { "status": "healthy" } },
- *     { "serviceName": "ledger-service", "health": { "status": "healthy" } },
- *     { "serviceName": "notification-service", "health": { "status": "degraded" } }
- *   ],
- *   "health": { "errorRate": 0.02, "status": "healthy" },
- *   "resource_usage": { "cpuAllocated": "512", "cpuLimit": "1000", "estimatedMonthlyCost": 240 },
- *   "deployment_history": { "successRate": 0.92, "avgRollbackTimeMin": 15 }
+ *     "health_status": "healthy",
+ *     "health_error_rate": 0.02,
+ *     "dependency_names": ["auth-service", "ledger-service", "notification-service"],
+ *     "dependency_health_statuses": ["healthy", "healthy", "degraded"],
+ *     "dependency_error_rates": [0.001, 0.015, 0.08],
+ *     "cpu_allocated": "512",
+ *     "cpu_limit": "1000",
+ *     "deploy_success_rate": 0.92
+ *   }
  * }
+ *
+ * Use mapPortResponseToContext() + evaluateDeployReadiness() from decision-logic.ts.
+ * Tokens: estimateTokens(mcpResponse) for the single call (no per-hop sum).
+ * total_api_calls: 1
  */
 
 export {};

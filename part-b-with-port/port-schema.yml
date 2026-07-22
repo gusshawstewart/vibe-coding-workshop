@@ -24,6 +24,25 @@ blueprints:
       has_deployment_record:
         target: deploymentHistory
         many: false
+    # Pre-joined at ingest (Context Lake) — one entity read answers deploy readiness.
+    # Multi-hop mirrors: depends_on.has_health.* returns arrays for many:true relations.
+    mirrors:
+      health_status:
+        path: has_health.status
+      health_error_rate:
+        path: has_health.errorRate
+      dependency_names:
+        path: depends_on.name
+      dependency_health_statuses:
+        path: depends_on.has_health.status
+      dependency_error_rates:
+        path: depends_on.has_health.errorRate
+      cpu_allocated:
+        path: uses_resources.cpuAllocated
+      cpu_limit:
+        path: uses_resources.cpuLimit
+      deploy_success_rate:
+        path: has_deployment_record.successRate
 
   serviceHealth:
     title: Service Health
@@ -64,6 +83,7 @@ blueprints:
       service_tested: string
       total_api_calls: number
       tokens_estimated: number
+      # Kept for schema compat; not shown in comparison (stub vs live MCP is unfair).
       latency_ms: number
       cost_per_query_usd: number
       accuracy_pct: number

@@ -6,6 +6,22 @@ export function estimateTokens(payload: unknown): number {
   return Math.ceil(serialised.length / 4);
 }
 
+/**
+ * Per-hop orchestration overhead (tool schema + reasoning to pick/join the next call).
+ * Approximates agent-loop cost the research blog measured — not just final payload size.
+ */
+export const ORCHESTRATION_TOKENS_PER_HOP = 160;
+
+/** Tokens for one tool hop: response body + orchestration overhead. */
+export function estimateHopTokens(payload: unknown): number {
+  return estimateTokens(payload) + ORCHESTRATION_TOKENS_PER_HOP;
+}
+
+/** Sum multi-hop agent tokens (Part A style). */
+export function estimateTokensFromHops(payloads: unknown[]): number {
+  return payloads.reduce<number>((sum, p) => sum + estimateHopTokens(p), 0);
+}
+
 /** Claude Sonnet-ish blended rate for workshop comparison only. */
 const COST_PER_1K_TOKENS_USD = 0.003;
 
@@ -18,7 +34,6 @@ export function formatMetrics(metrics: RunMetrics): string {
     `Part ${metrics.part} — ${metrics.service_tested}`,
     `  API calls:    ${metrics.total_api_calls}`,
     `  Tokens:       ${metrics.tokens_estimated}`,
-    `  Latency:      ${metrics.latency_ms}ms`,
     `  Cost:         $${metrics.cost_per_query_usd}`,
     `  Accuracy:     ${metrics.accuracy_pct}%`,
     `  Notes:        ${metrics.notes}`,
@@ -29,19 +44,18 @@ export function buildMetrics(
   part: "A" | "B",
   serviceName: string,
   apiCalls: number,
-  payload: unknown,
-  latencyMs: number,
+  tokensEstimated: number,
   accuracyPct: number,
-  notes: string
+  notes: string,
+  attendee = "demo"
 ): RunMetrics {
-  const tokens = estimateTokens(payload);
   return {
     part,
+    attendee,
     service_tested: serviceName,
     total_api_calls: apiCalls,
-    tokens_estimated: tokens,
-    latency_ms: latencyMs,
-    cost_per_query_usd: calcCost(tokens),
+    tokens_estimated: tokensEstimated,
+    cost_per_query_usd: calcCost(tokensEstimated),
     accuracy_pct: accuracyPct,
     notes,
   };

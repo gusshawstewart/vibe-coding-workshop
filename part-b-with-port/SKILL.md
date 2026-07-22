@@ -6,21 +6,21 @@ Same deploy-readiness question as Part A, answered via **Port MCP**.
 
 ## Prerequisites
 
-- Step 0 complete ([`step-0-seed-port/SKILL.md`](../step-0-seed-port/SKILL.md))
+- Step 0 complete ([`step-0-seed-port/SKILL.md`](../step-0-seed-port/SKILL.md)) with **service mirror properties** from [`port-schema.yml`](port-schema.yml)
 - Part A already run (`npm run part-a`) so you have a baseline to compare
 - Port MCP authenticated in Cursor
 
-## 1. Query Port
+## 1. Query Port (exactly one MCP call)
 
 In Cursor Composer:
 
-> Query Port for service `payment-api` including dependencies, health, resource usage, and deployment history. Return unified JSON. Decide **Ready to Deploy** or **Not Ready** using: all dependencies healthy, service error rate &lt; 0.05, CPU &lt; 80% of limit, deployment success rate ≥ 0.90.
+> Query Port for service `payment-api` including mirror properties: `health_status`, `health_error_rate`, `dependency_names`, `dependency_health_statuses`, `dependency_error_rates`, `cpu_allocated`, `cpu_limit`, `deploy_success_rate`. Use a single `list_entities` call. Decide **Ready to Deploy** or **Not Ready** using: all dependencies healthy, service error rate &lt; 0.05, CPU &lt; 80% of limit, deployment success rate ≥ 0.90.
 
-Target: **1 MCP tool invocation** (or as few as possible).
+**Target: 1 MCP tool invocation.** Mirrors are the Context Lake shortcut — do not hydrate relations separately.
 
-Expected: **Not Ready** — `notification-service` is degraded.
+Expected: **Not Ready** — a dependency status is `degraded`.
 
-Optional helpers in this folder: [`decision-logic.ts`](decision-logic.ts), example shape in [`agent.ts`](agent.ts).
+Optional helpers: [`decision-logic.ts`](decision-logic.ts), example shape in [`agent.ts`](agent.ts).
 
 ## 2. Capture metrics
 
@@ -28,12 +28,13 @@ Update [`metrics.json`](metrics.json):
 
 | Field | Value |
 |-------|--------|
-| `total_api_calls` | MCP calls used (target: 1) |
-| `tokens_estimated` | `npm run metrics` with pasted JSON, or estimate from response |
-| `latency_ms` | Wall-clock for the Part B prompt |
-| `cost_per_query_usd` | From metrics helper / calc |
+| `total_api_calls` | `1` |
+| `tokens_estimated` | `estimateTokens(mcpResponse)` or `npm run metrics` (single response) |
+| `cost_per_query_usd` | From metrics helper |
 | `accuracy_pct` | 100 if decision is Not Ready |
-| `notes` | e.g. degraded dependency visible in one response |
+| `notes` | e.g. mirrors made degraded dependency obvious |
+
+Do **not** record or compare latency (stub vs live MCP is not fair).
 
 ## 3. Push metrics to Port
 
@@ -49,4 +50,4 @@ Open the **Vibe Coding Workshop** dashboard in Port. See [`dashboard/DEPLOY.md`]
 
 Ask Cursor to do steps 1–3 in one go after Part A metrics exist:
 
-> Run Part B for payment-api via Port MCP, write part-b-with-port/metrics.json, and upsert workshopMetric demo-part-b. Also upsert demo-part-a from part-a-without-port/metrics.json if not already in Port.
+> Run Part B for payment-api via **one** Port MCP query on mirrors, write part-b-with-port/metrics.json, and upsert workshopMetric demo-part-b. Also upsert demo-part-a from part-a-without-port/metrics.json if not already in Port.

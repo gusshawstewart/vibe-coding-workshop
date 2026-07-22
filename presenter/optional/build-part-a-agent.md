@@ -124,8 +124,8 @@ Record your results in [`../../part-a-without-port/metrics.json`](../../part-a-w
 | Field | What to record |
 |-------|----------------|
 | `total_api_calls` | From `getApiCallCount()` |
-| `tokens_estimated` | From `buildMetrics()` on your combined context |
-| `latency_ms` | Wall-clock for the full agent run |
+| `tokens_estimated` | Multi-hop: sum of each API envelope + orchestration overhead (`estimateTokensFromHops`) |
+| `cost_per_query_usd` | From `buildMetrics()` |
 | `cost_per_query_usd` | Calculated automatically |
 | `accuracy_pct` | Did you catch the degraded `notification-service`? |
 | `notes` | Where did the agent guess or miss context? |

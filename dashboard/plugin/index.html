@@ -373,7 +373,6 @@
           service_tested: p.service_tested || "payment-api",
           total_api_calls: p.total_api_calls || 0,
           tokens_estimated: p.tokens_estimated || 0,
-          latency_ms: p.latency_ms || 0,
           cost_per_query_usd: p.cost_per_query_usd || 0,
           accuracy_pct: p.accuracy_pct || 0,
           notes: p.notes || "",
@@ -443,7 +442,6 @@
           "<h2>" + title + "</h2>" +
           metricRow("API Calls", m.total_api_calls) +
           metricRow("Tokens", m.tokens_estimated.toLocaleString()) +
-          metricRow("Latency", m.latency_ms + "ms") +
           metricRow("Cost / Query", "$" + m.cost_per_query_usd) +
           metricRow("Accuracy", m.accuracy_pct + "%") +
           (m.notes ? '<div class="notes-box">' + escapeHtml(m.notes) + "</div>" : "") +

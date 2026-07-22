@@ -5,7 +5,7 @@ Local deploy-readiness check **without** Port: the agent calls several mock syst
 ## What this shows
 
 - ~**8 API calls** across mock GitHub, dependency scanner, monitoring, K8s, and CI/CD
-- Higher token estimate and latency than Part B
+- Higher multi-hop token estimate than Part B (response bodies + orchestration per call)
 - Decision: **Not Ready** if you health-check dependencies (`notification-service` is degraded)
 
 ## How to run

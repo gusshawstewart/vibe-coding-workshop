@@ -14,10 +14,6 @@ function MetricCard({ title, partClass, metrics }) {
         <span className="metric-value">{metrics.tokens_estimated.toLocaleString()}</span>
       </div>
       <div className="metric-row">
-        <span>Latency</span>
-        <span className="metric-value">{metrics.latency_ms}ms</span>
-      </div>
-      <div className="metric-row">
         <span>Cost / Query</span>
         <span className="metric-value">${metrics.cost_per_query_usd}</span>
       </div>
@@ -94,12 +90,10 @@ function SkillsParadox({ data }) {
         <div className="paradox-card verbose">
           <h4>Detailed Skill ({data.detailed.tokens} tokens)</h4>
           <p>{data.detailed.description}</p>
-          <p><strong>Latency:</strong> {data.detailed.latency_ms}ms</p>
         </div>
         <div className="paradox-card minimal">
           <h4>Minimal Skill ({data.minimal.tokens} tokens)</h4>
           <p>{data.minimal.description}</p>
-          <p><strong>Latency:</strong> {data.minimal.latency_ms}ms</p>
         </div>
       </div>
     </div>
@@ -153,26 +147,24 @@ function App() {
         // Fallback inline data for file:// protocol
         setPartA({
           part: "A", service_tested: "payment-api", total_api_calls: 8,
-          tokens_estimated: 1847, latency_ms: 1240, cost_per_query_usd: 0.0055,
-          accuracy_pct: 72, notes: "Missed degraded notification-service dependency"
+          tokens_estimated: 2742, cost_per_query_usd: 0.0082,
+          accuracy_pct: 100, notes: "Multi-hop tokens across 4 systems; caught degraded notification-service"
         });
         setPartB({
           part: "B", service_tested: "payment-api", total_api_calls: 1,
-          tokens_estimated: 362, latency_ms: 180, cost_per_query_usd: 0.0011,
-          accuracy_pct: 98, notes: "Pre-joined dependency health made degraded service obvious"
+          tokens_estimated: 134, cost_per_query_usd: 0.0004,
+          accuracy_pct: 100, notes: "Single mirrored Context Lake query made degraded dependency obvious"
         });
       });
 
     setSkillsParadox({
       detailed: {
         tokens: 847,
-        latency_ms: 4200,
         description: "Long skill with exhaustive step-by-step instructions for every edge case..."
       },
       minimal: {
         tokens: 42,
-        latency_ms: 1100,
-        description: "Query Port for payment-api with relations. Apply decision-logic.ts. Return Ready or Not Ready."
+        description: "Query Port for payment-api with mirrors. Apply decision-logic.ts. Return Ready or Not Ready."
       }
     });
   }, []);

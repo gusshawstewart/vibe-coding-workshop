@@ -17,18 +17,19 @@ At the end, attendees push their metrics to Port as `workshopMetric` entities an
 | Metric | Part A (Without Port) | Part B (With Port) | Change |
 |--------|----------------------|-------------------|--------|
 | API calls | 8 | 1 | −87.5% |
-| Tokens | 1,847 | 362 | **−80%** |
-| Latency | 1,240ms | 180ms | −85% |
-| Accuracy | 72% | 98% | +26pp |
-| Cost per query | $0.0055 | $0.0011 | −80% |
+| Tokens | ~2,700 | ~130–360 | **~80–95%** |
+| Accuracy | 100% | 100% | same decision |
+| Cost per query | ~$0.008 | ~$0.0004 | **~95%** |
+
+Do **not** compare latency in the workshop — Part A uses local stubs; Part B hits live MCP.
 
 ## Why 80% Fewer Tokens?
 
-In Part A, the agent serialised eight separate JSON payloads across multiple reasoning steps. Each API response added to the context window — metadata here, health there, quotas somewhere else. The model spent tokens on *orchestration*, not *reasoning*.
+In Part A, the agent serialised eight separate JSON payloads across multiple reasoning steps — and paid orchestration overhead on every hop. Each API response added to the context window. The model spent tokens on *orchestration*, not *reasoning*.
 
-In Part B, one MCP response contained the service, its three dependencies, their health statuses, resource usage, and deployment history — already linked. The model went straight to the decision.
+In Part B, one MCP response on `payment-api` included Context Lake mirrors: dependency health statuses, CPU, and deploy success — already joined at ingest. The model went straight to the decision.
 
-That's roughly 1,847 → 362 tokens. **An 80% reduction** for the same task.
+That's roughly 2,700 → ~130 tokens in the live workshop run (**~95%** reduction). The research blog measured ~80% across production query patterns; same mechanism.
 
 ## Why Accuracy Improved
 
@@ -40,7 +41,7 @@ In Part A, most agents checked `payment-api`'s own health (healthy) and called i
 - The dependency scanner doesn't return health data
 - You only discover the problem if you remember to health-check *every* dependency
 
-In Part B, the Port graph shows `notification-service` with `status: degraded` right next to `payment-api` in the same response. No guessing. No missed relationships.
+In Part B, the Port graph exposes `dependency_health_statuses` (including `degraded`) as a **mirror** on `payment-api` itself. One read. No guessing. No missed relationships.
 
 ## The Metaphor
 
@@ -51,7 +52,7 @@ In Part B, the Port graph shows `notification-service` with `status: degraded` r
 1. **"How many APIs does your agent call per decision?"** — Most teams don't know. This exercise makes it visible.
 2. **"What happens when a dependency is unhealthy?"** — Without pre-joined context, agents miss it. With Port, it's obvious.
 3. **"What's the token cost at scale?"** — 80% reduction × thousands of agent queries per day = significant savings.
-4. **"Which models become viable?"** — At 360 tokens instead of 1,800, smaller models handle the task reliably.
+4. **"Which models become viable?"** — At ~130 tokens instead of ~2,700, smaller models handle the task reliably.
 
 ## The Skills Paradox (Teaser)
 

@@ -4,9 +4,10 @@ Same deploy-readiness question as Part A, answered via **Port MCP** and the Cont
 
 ## What this shows
 
-- Prefer **1 MCP query** (or as few as possible) for `payment-api` with related data
+- Prefer **1 MCP query** for `payment-api` using Context Lake **mirrors** (not relation hydration)
 - Lower tokens and clearer dependency health than Part A
 - Decision: **Not Ready** — `notification-service` is degraded
+- Do **not** compare latency (stubs vs live MCP)
 
 ## Prerequisites
 

@@ -104,9 +104,9 @@ Leftover time is roam, MCP fixes, or stop. Do not invent filler to hit 90.
 
 We asked the same question twice: **Is payment-api ready to deploy?**
 
-**Without Port:** the agent rang four departments — GitHub, scanner, monitoring, K8s/CI. Fragments only. It had to stitch joins itself. That’s why you see ~8 calls and ~1,800 tokens in the benchmark.
+**Without Port:** the agent rang four departments — GitHub, scanner, monitoring, K8s/CI. Fragments only. It had to stitch joins itself. That’s why you see ~8 calls and multi-hop tokens (response + orchestration per hop).
 
-**With Port:** one Context Lake briefing. Dependencies and health arrive pre-joined. ~1 call, ~360 tokens — about **80% fewer tokens**.
+**With Port:** one Context Lake briefing via mirrors on `payment-api`. Dependencies and health arrive pre-joined. ~1 call, ~80% fewer tokens.
 
 **Why accuracy jumps:** the trap is `notification-service` — degraded, error rate 0.08. Part A misses it unless you health-check every dependency. Part B shows it next to `payment-api`.
 
@@ -131,7 +131,7 @@ We asked the same question twice: **Is payment-api ready to deploy?**
 | **GitHub / scanner ≠ health** | Part A must loop monitoring per dependency. |
 | **Bad seed = bad demo** | Notification health must be `degraded` / errorRate `0.08`. |
 | **Widget empty until upsert** | Metrics files alone don’t fill the dashboard — push `workshopMetric`. |
-| **Sell the ratio, not exact tokens** | Live runs vary; story is ~8→1 calls and ~80% fewer tokens. |
+| **Sell the ratio, not exact tokens** | Live runs vary; story is ~8→1 calls and ~80%+ fewer tokens. Do not compare latency. |
 | **Unfair comparisons** | Same decision criteria both times; only context source changes. |
 | **Part B “one call”** | Aim for one MCP query; extra fetches for related entities are OK if still tiny vs Part A. |
 | **Track 2 scope creep** | One decision question + visible delta beats a perfect multi-system rebuild. |
@@ -142,4 +142,4 @@ We asked the same question twice: **Is payment-api ready to deploy?**
 
 **Not Ready** — `notification-service` is degraded.
 
-Headline numbers: 8→1 calls · 1,847→362 tokens (−80%) · ~72%→~98% accuracy.
+Headline numbers: 8→1 calls · ~2,700→~130 tokens (−95% live / cite blog ~80%) · same Not Ready decision.
