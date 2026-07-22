@@ -8,8 +8,10 @@ import type {
 let apiCallCount = 0;
 const hopPayloads: unknown[] = [];
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/** Demo-paced latency so presenters can narrate each hop (~250–450ms). */
+function delay(ms?: number): Promise<void> {
+  const wait = ms ?? 250 + Math.random() * 200;
+  return new Promise((resolve) => setTimeout(resolve, wait));
 }
 
 function trackCall(payload: unknown): void {
@@ -294,7 +296,7 @@ export const githubApi = {
     }
     const payload = githubEnvelope(service);
     trackCall(payload);
-    await delay(80 + Math.random() * 70);
+    await delay();
     return { ...service };
   },
 };
@@ -307,7 +309,7 @@ export const dependencyScanner = {
     }
     const payload = scannerEnvelope(repo, deps);
     trackCall(payload);
-    await delay(100 + Math.random() * 100);
+    await delay();
     return { dependencies: [...deps] };
   },
 };
@@ -320,7 +322,7 @@ export const monitoringApi = {
     }
     const payload = monitoringEnvelope(health);
     trackCall(payload);
-    await delay(50 + Math.random() * 80);
+    await delay();
     return { ...health };
   },
 };
@@ -333,7 +335,7 @@ export const k8sApi = {
     }
     const payload = k8sEnvelope(namespace, quotas);
     trackCall(payload);
-    await delay(60 + Math.random() * 90);
+    await delay();
     return { ...quotas };
   },
 };
@@ -346,7 +348,7 @@ export const ciCdApi = {
     }
     const payload = cicdEnvelope(serviceId, history);
     trackCall(payload);
-    await delay(70 + Math.random() * 60);
+    await delay();
     return { ...history };
   },
 };

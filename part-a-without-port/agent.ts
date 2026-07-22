@@ -52,22 +52,52 @@ export function evaluateDeployReadiness(context: ServiceContext): DeployDecision
   return "Ready to Deploy";
 }
 
+function logHop(system: string, detail: string): void {
+  const n = getApiCallCount() + 1;
+  console.log(`  [${n}] ${system.padEnd(14)} ${detail}`);
+}
+
 async function runAgent(serviceName: string): Promise<void> {
   resetMetrics();
 
   console.log(`\n🤖 Deploy Readiness Agent (Part A — Without Port)`);
-  console.log(`   Service: ${serviceName}\n`);
+  console.log(`   Service: ${serviceName}`);
+  console.log(`   Stitching 4 systems — watch the hops:\n`);
 
+  logHop("GitHub", `getService(${serviceName})`);
   const metadata = await githubApi.getService(serviceName);
+  console.log(`       → owner=${metadata.owner}  repo=${metadata.repo}\n`);
+
+  logHop("Scanner", `analyze(${metadata.repo})`);
   const { dependencies } = await dependencyScanner.analyze(metadata.repo);
+  console.log(`       → deps: ${dependencies.join(", ")}\n`);
 
-  const dependencyHealth = await Promise.all(
-    dependencies.map((dep) => monitoringApi.getHealth(dep))
-  );
+  // Sequential on purpose so the room sees call count climb (and the trap).
+  const dependencyHealth = [];
+  for (const dep of dependencies) {
+    logHop("Monitoring", `getHealth(${dep})`);
+    const health = await monitoringApi.getHealth(dep);
+    const flag = health.status !== "healthy" ? "  ← trap" : "";
+    console.log(
+      `       → status=${health.status}  errorRate=${health.errorRate}${flag}\n`
+    );
+    dependencyHealth.push(health);
+  }
+
+  logHop("Monitoring", `getHealth(${serviceName})`);
   const serviceHealth = await monitoringApi.getHealth(serviceName);
+  console.log(
+    `       → status=${serviceHealth.status}  errorRate=${serviceHealth.errorRate}\n`
+  );
 
+  logHop("K8s", `getQuotas(${metadata.namespace})`);
   const resources = await k8sApi.getQuotas(metadata.namespace);
+  const cpuPct = Math.round((resources.cpuUsed / resources.cpuLimit) * 100);
+  console.log(`       → CPU ${resources.cpuUsed}/${resources.cpuLimit} (${cpuPct}%)\n`);
+
+  logHop("CI/CD", `getDeploymentHistory(${metadata.id})`);
   const deployment = await ciCdApi.getDeploymentHistory(metadata.id);
+  console.log(`       → successRate=${deployment.successRate}\n`);
 
   const context: ServiceContext = {
     serviceName,
