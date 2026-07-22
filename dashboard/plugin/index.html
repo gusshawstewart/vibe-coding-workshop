@@ -26,6 +26,7 @@
     .dashboard-header p { color: var(--port-muted); font-size: 0.9rem; }
     .loading, .error { text-align: center; padding: 2rem; color: var(--port-muted); }
     .error { color: var(--port-danger); }
+    .error small { display: block; margin-top: 0.75rem; color: var(--port-muted); font-size: 0.8rem; }
     .savings-banner {
       background: linear-gradient(135deg, var(--port-dark), #0D2848);
       color: white;
@@ -131,76 +132,223 @@
 
   <script>
     (function () {
+      // Align with @port-labs/plugins-sdk host bridge.
+      var ACCEPTED_ORIGIN =
+        /^(?:http:\/\/localhost(?::\d+)?|http:\/\/127\.0\.0\.1(?::\d+)?|https:\/\/localhost(?::\d+)?|https:\/\/(?:[a-z0-9-]+\.)*getport\.io(?::\d+)?|https:\/\/(?:[a-z0-9-]+\.)*port\.io(?::\d+)?)$/;
+
       var token = null;
-      // Overridden by PLUGIN_DATA.baseUrl from the Port host (EU/US).
-      var apiBaseUrl = "https://api.getport.io";
+      var apiBaseUrl = null; // set from PLUGIN_DATA.baseUrl (EU/US)
       var metricsBlueprint = "workshopMetric";
       var attendeeFilter = null;
+      var loading = false;
+      var loaded = false;
+      var tokenRetries = 0;
+      var maxTokenRetries = 8;
+      var retryTimer = null;
+      var handshakeTimer = null;
+
+      // Port CSP: require-trusted-types-for 'script' — allow our HTML updates.
+      var ttPolicy = null;
+      try {
+        if (window.trustedTypes && window.trustedTypes.createPolicy) {
+          ttPolicy = window.trustedTypes.createPolicy("workshop-metrics", {
+            createHTML: function (s) { return s; },
+          });
+        }
+      } catch (e) {
+        // Policy may already exist on re-init; keep going with DOM-safe fallbacks.
+      }
+
+      function setAppHtml(html) {
+        var app = document.getElementById("app");
+        if (!app) return;
+        try {
+          app.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+        } catch (err) {
+          // Trusted Types blocked innerHTML — rebuild with DOM APIs.
+          while (app.firstChild) app.removeChild(app.firstChild);
+          var wrap = document.createElement("div");
+          wrap.className = "error";
+          wrap.textContent = "Render blocked by Trusted Types: " + (err && err.message ? err.message : String(err));
+          app.appendChild(wrap);
+        }
+      }
+
+      function setStatus(message, isError, detail) {
+        var html =
+          '<div class="' + (isError ? "error" : "loading") + '">' +
+          escapeHtml(message) +
+          (detail ? "<small>" + escapeHtml(detail) + "</small>" : "") +
+          "</div>";
+        setAppHtml(html);
+      }
+
+      function paramValue(raw) {
+        if (raw == null) return null;
+        if (typeof raw !== "object") return raw;
+        if (raw.value != null && typeof raw.value === "object" && raw.value.identifier) {
+          return raw.value.identifier;
+        }
+        if (raw.value != null) return raw.value;
+        if (raw.identifier) return raw.identifier;
+        return null;
+      }
 
       function requestToken() {
+        if (window.parent === window) return;
         window.parent.postMessage({ type: "REQUEST_PORT_TOKEN" }, "*");
       }
 
-      function onMessage(event) {
-        var msg = event.data;
-        if (!msg || !msg.type) return;
+      function scheduleTokenRetries() {
+        if (retryTimer) clearInterval(retryTimer);
+        retryTimer = setInterval(function () {
+          if (token || loaded) {
+            clearInterval(retryTimer);
+            retryTimer = null;
+            return;
+          }
+          tokenRetries += 1;
+          if (tokenRetries > maxTokenRetries) {
+            clearInterval(retryTimer);
+            retryTimer = null;
+            return;
+          }
+          setStatus(
+            "Waiting for Port token…",
+            false,
+            "Retry " + tokenRetries + "/" + maxTokenRetries
+          );
+          requestToken();
+        }, 1500);
+      }
 
-        // Port host sends fields at the top level:
-        //   { type: "PORT_TOKEN", token: "..." }
-        //   { type: "PLUGIN_DATA", params, baseUrl, ... }
-        // Older wrappers used msg.data — accept both shapes.
+      function startHandshakeTimeout() {
+        if (handshakeTimer) clearTimeout(handshakeTimer);
+        handshakeTimer = setTimeout(function () {
+          if (loaded || loading) return;
+          if (!token) {
+            setStatus(
+              "Could not get a Port API token from the host.",
+              true,
+              "The plugin sent REQUEST_PORT_TOKEN but never received PORT_TOKEN. Hard-refresh the page, or re-open the dashboard."
+            );
+          } else if (!apiBaseUrl) {
+            setStatus(
+              "Missing Port API base URL.",
+              true,
+              "PLUGIN_DATA.baseUrl was not provided. Check the custom widget host configuration."
+            );
+          }
+        }, 12000);
+      }
+
+      function onMessage(event) {
+        if (window.parent !== window && event.source !== window.parent) return;
+        if (!ACCEPTED_ORIGIN.test(event.origin)) return;
+
+        var msg = event.data;
+        if (!msg || typeof msg !== "object" || !msg.type) return;
+
+        // Official shape: { type: "PORT_TOKEN", token: "..." }
         if (msg.type === "PORT_TOKEN") {
-          var tokenPayload = msg.data || msg;
-          token = tokenPayload.token || tokenPayload.accessToken;
-          if (tokenPayload.apiUrl) apiBaseUrl = tokenPayload.apiUrl;
-          if (tokenPayload.baseUrl) apiBaseUrl = tokenPayload.baseUrl;
-          if (token) loadMetrics();
+          token = msg.token || (msg.data && (msg.data.token || msg.data.accessToken)) || null;
+          if (token) {
+            if (retryTimer) {
+              clearInterval(retryTimer);
+              retryTimer = null;
+            }
+            maybeLoad();
+          }
+          return;
         }
 
+        // Official shape: { type: "PLUGIN_DATA", params, baseUrl, ... }
         if (msg.type === "PLUGIN_DATA") {
-          var pluginPayload = msg.data || msg;
-          var params = pluginPayload.params || {};
-          if (params.metricsBlueprint) {
-            metricsBlueprint =
-              typeof params.metricsBlueprint === "object"
-                ? params.metricsBlueprint.value || params.metricsBlueprint
-                : params.metricsBlueprint;
-          }
-          if (params.attendee) {
-            attendeeFilter =
-              typeof params.attendee === "object"
-                ? params.attendee.value || params.attendee
-                : params.attendee;
-          }
-          if (pluginPayload.baseUrl) apiBaseUrl = pluginPayload.baseUrl;
-          if (token) loadMetrics();
+          var params = msg.params || (msg.data && msg.data.params) || {};
+          var bp = paramValue(params.metricsBlueprint);
+          if (bp) metricsBlueprint = String(bp);
+          var att = paramValue(params.attendee);
+          if (att) attendeeFilter = String(att);
+
+          var base =
+            msg.baseUrl ||
+            (msg.data && msg.data.baseUrl) ||
+            null;
+          if (base) apiBaseUrl = String(base).replace(/\/$/, "");
+
+          maybeLoad();
         }
       }
 
-      window.addEventListener("message", onMessage);
-      requestToken();
+      function maybeLoad() {
+        if (!token) return;
+        if (!apiBaseUrl) {
+          // Token often arrives before PLUGIN_DATA — wait briefly, then fall back.
+          setStatus("Got Port token — waiting for API base URL…");
+          setTimeout(function () {
+            if (!apiBaseUrl && token && !loaded && !loading) {
+              // Org is EU by default; PLUGIN_DATA.baseUrl overrides when present.
+              apiBaseUrl = "https://api.getport.io";
+              loadMetrics();
+            }
+          }, 2500);
+          return;
+        }
+        loadMetrics();
+      }
 
       function apiFetch(path) {
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = null;
+        if (ctrl) {
+          timer = setTimeout(function () { ctrl.abort(); }, 15000);
+        }
         return fetch(apiBaseUrl + path, {
           headers: {
             Authorization: "Bearer " + token,
             "Content-Type": "application/json",
           },
+          signal: ctrl ? ctrl.signal : undefined,
         }).then(function (res) {
-          if (!res.ok) throw new Error("Port API " + res.status);
+          if (timer) clearTimeout(timer);
+          if (!res.ok) {
+            return res.text().then(function (body) {
+              throw new Error("Port API " + res.status + (body ? ": " + body.slice(0, 200) : ""));
+            });
+          }
           return res.json();
+        }).catch(function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
         });
       }
 
       function loadMetrics() {
-        apiFetch("/v1/blueprints/" + metricsBlueprint + "/entities")
+        if (loading || loaded) return;
+        if (!token || !apiBaseUrl) return;
+        loading = true;
+        setStatus("Fetching workshop metrics…", false, apiBaseUrl);
+
+        apiFetch("/v1/blueprints/" + encodeURIComponent(metricsBlueprint) + "/entities")
           .then(function (data) {
             var entities = data.entities || [];
-            render(entities);
+            try {
+              render(entities);
+              loaded = true;
+              if (handshakeTimer) clearTimeout(handshakeTimer);
+            } catch (err) {
+              setStatus(
+                "Failed to render metrics: " + (err && err.message ? err.message : String(err)),
+                true
+              );
+            }
           })
           .catch(function (err) {
-            document.getElementById("app").innerHTML =
-              '<div class="error">Failed to load metrics: ' + err.message + "</div>";
+            loading = false;
+            var msg = err && err.name === "AbortError"
+              ? "Request timed out talking to " + apiBaseUrl
+              : (err && err.message ? err.message : String(err));
+            setStatus("Failed to load metrics: " + msg, true, "blueprint=" + metricsBlueprint);
           });
       }
 
@@ -218,7 +366,7 @@
       }
 
       function entityToMetrics(entity) {
-        var p = entity.properties;
+        var p = entity.properties || {};
         return {
           part: p.part,
           attendee: p.attendee || "",
@@ -237,10 +385,11 @@
         var partB = pickLatest(entities, "B");
 
         if (!partA && !partB) {
-          document.getElementById("app").innerHTML =
-            '<div class="loading">No workshop metrics yet. Push your Part A and Part B results via MCP <code>upsert_entity</code> on the <strong>' +
-            metricsBlueprint +
-            "</strong> blueprint.</div>";
+          setAppHtml(
+            '<div class="loading">No workshop metrics yet. Push Part A and Part B results via MCP <code>upsert_entity</code> on the <strong>' +
+              escapeHtml(metricsBlueprint) +
+              "</strong> blueprint.</div>"
+          );
           return;
         }
 
@@ -256,13 +405,15 @@
           accuracyGain = b.accuracy_pct - a.accuracy_pct;
         }
 
-        var html = '<div class="dashboard-header">' +
+        var html =
+          '<div class="dashboard-header">' +
           "<h1>Vibe Coding Workshop — Results</h1>" +
           "<p>Part A (Without Port) vs Part B (With Port MCP)</p>" +
           "</div>";
 
         if (a && b) {
-          html += '<div class="savings-banner">' +
+          html +=
+            '<div class="savings-banner">' +
             '<div class="big">' + tokenSavings + "%</div>" +
             "<p>token reduction · +" + accuracyGain + "% accuracy · " +
             a.total_api_calls + "→" + b.total_api_calls + " API calls</p>" +
@@ -277,15 +428,18 @@
 
         if (a && b) html += renderChart(a, b);
 
-        document.getElementById("app").innerHTML = html;
+        setAppHtml(html);
       }
 
       function renderCard(title, cls, m) {
         if (!m) {
-          return '<div class="metric-card ' + cls + '"><h2>' + title +
-            '</h2><p style="color:var(--port-muted);font-size:0.85rem">No data yet</p></div>';
+          return (
+            '<div class="metric-card ' + cls + '"><h2>' + title +
+            '</h2><p style="color:var(--port-muted);font-size:0.85rem">No data yet</p></div>'
+          );
         }
-        return '<div class="metric-card ' + cls + '">' +
+        return (
+          '<div class="metric-card ' + cls + '">' +
           "<h2>" + title + "</h2>" +
           metricRow("API Calls", m.total_api_calls) +
           metricRow("Tokens", m.tokens_estimated.toLocaleString()) +
@@ -294,31 +448,38 @@
           metricRow("Accuracy", m.accuracy_pct + "%") +
           (m.notes ? '<div class="notes-box">' + escapeHtml(m.notes) + "</div>" : "") +
           (m.attendee ? '<div class="attendee-tag">' + escapeHtml(m.attendee) + "</div>" : "") +
-          "</div>";
+          "</div>"
+        );
       }
 
       function metricRow(label, value) {
-        return '<div class="metric-row"><span>' + label +
-          '</span><span class="metric-value">' + value + "</span></div>";
+        return (
+          '<div class="metric-row"><span>' + label +
+          '</span><span class="metric-value">' + value + "</span></div>"
+        );
       }
 
       function renderChart(a, b) {
         var maxCalls = Math.max(a.total_api_calls, b.total_api_calls, 1);
         var maxTokens = Math.max(a.tokens_estimated, b.tokens_estimated, 1);
-        return '<div class="chart-section"><h3>API Calls vs Tokens</h3><div class="bar-chart">' +
+        return (
+          '<div class="chart-section"><h3>API Calls vs Tokens</h3><div class="bar-chart">' +
           barRow("Part A calls", a.total_api_calls, maxCalls, "part-a") +
           barRow("Part B calls", b.total_api_calls, maxCalls, "part-b") +
           barRow("Part A tokens", a.tokens_estimated, maxTokens, "part-a") +
           barRow("Part B tokens", b.tokens_estimated, maxTokens, "part-b") +
-          "</div></div>";
+          "</div></div>"
+        );
       }
 
       function barRow(label, value, max, cls) {
         var pct = Math.round((value / max) * 100);
-        return '<div class="bar-row"><span class="bar-label">' + label +
+        return (
+          '<div class="bar-row"><span class="bar-label">' + label +
           '</span><div class="bar-track"><div class="bar-fill ' + cls +
           '" style="width:' + pct + '%"></div></div>' +
-          '<span class="bar-value">' + value + "</span></div>";
+          '<span class="bar-value">' + value + "</span></div>"
+        );
       }
 
       function escapeHtml(str) {
@@ -328,6 +489,12 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
       }
+
+      window.addEventListener("message", onMessage);
+      setStatus("Requesting Port API token…");
+      requestToken();
+      scheduleTokenRetries();
+      startHandshakeTimeout();
     })();
   </script>
 </body>
